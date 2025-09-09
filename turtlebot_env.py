@@ -3,6 +3,8 @@
 TurtleBot3 Multi-Robot Reinforcement Learning Environment
 Isaac Sim 5.0.0 compatible - RL-ready with individual robot control
 """
+
+
 from isaacsim import SimulationApp
 
 # ROS2 Bridge 활성화하며 시작
@@ -341,13 +343,26 @@ class TurtleBotMultiRobotSim:
         
         return goal_path
 
-    def scale_robot(self, robot_path, scale_factor=2.0):
+    def scale_robot(self, robot_path, scale_factor=3.0):
         """로봇 크기 조정"""
         try:
             robot_prim = get_prim_at_path(robot_path)
             if robot_prim and robot_prim.IsValid():
                 xformable = UsdGeom.Xformable(robot_prim)
-                scale_op = xformable.AddScaleOp()
+                
+                # 기존 스케일 변환을 찾아서 수정
+                xform_ops = xformable.GetOrderedXformOps()
+                scale_op = None
+                
+                for op in xform_ops:
+                    if op.GetOpType() == UsdGeom.XformOp.TypeScale:
+                        scale_op = op
+                        break
+                
+                # 스케일 변환이 없으면 새로 생성, 있으면 기존 것 사용
+                if scale_op is None:
+                    scale_op = xformable.AddScaleOp()
+                
                 scale_op.Set(Gf.Vec3f(scale_factor, scale_factor, scale_factor))
                 print(f"Robot {robot_path} scaled by factor {scale_factor}")
                 return True
@@ -463,8 +478,8 @@ class TurtleBotMultiRobotSim:
                 # TurtleBot3 Asset 로드
                 add_reference_to_stage(usd_path=turtlebot_asset_path, prim_path=robot_path)
                 
-                # 로봇 크기 2배로 증가
-                self.scale_robot(robot_path, scale_factor=2.0)
+                # 로봇 크기 3배로 증가
+                self.scale_robot(robot_path, scale_factor=10.0)
                 
                 # Articulation 객체 생성
                 robot = Articulation(prim_paths_expr=robot_path, name=robot_name)
